@@ -111,7 +111,7 @@ li:first-child{border-top:0}
 /* ====== DADOS — para atualizar, é só mudar aqui ======
    released: true libera a pesagem para todos verem.
    pct: % de peso perdido desde o início, por pesagem. Ex.: {"1": 2.4, "2": 4.1} */
-const DATA = {"title": "Desafio dos Imensos", "subtitle": "Desafio de emagrecimento", "endDate": "2026-12-20", "groups": [{"name": "IMENSOS"}, {"name": "QUILOS MORTAIS"}, {"name": "CAIXÃO E VELA PRETA"}], "weighIns": [{"n": 1, "date": "2026-10-20", "label": "1ª pesagem", "released": false}, {"n": 2, "date": "2026-11-20", "label": "2ª pesagem", "released": false}, {"n": 3, "date": "2026-12-21", "label": "Resultado final", "released": false}], "people": [{"id": "p1", "name": "Carla Steffany", "group": 0, "kg": {}}, {"id": "p2", "name": "Yasmin", "group": 0, "kg": {}}, {"id": "p3", "name": "Eliomara", "group": 0, "kg": {}}, {"id": "p4", "name": "Wildislane", "group": 0, "kg": {}}, {"id": "p5", "name": "Diogo", "group": 0, "kg": {}}, {"id": "p6", "name": "Luana", "group": 1, "kg": {}}, {"id": "p7", "name": "Ueslaine", "group": 1, "kg": {}}, {"id": "p8", "name": "Kelsen", "group": 1, "kg": {}}, {"id": "p9", "name": "Rafael", "group": 2, "kg": {}}, {"id": "p10", "name": "Marcos", "group": 1, "kg": {}}, {"id": "p11", "name": "João", "group": 2, "kg": {}}, {"id": "p12", "name": "Isaque", "group": 2, "kg": {}}, {"id": "p13", "name": "Carol", "group": 2, "kg": {}}, {"id": "p14", "name": "Tiago", "group": 2, "kg": {}}], "vault": null, "updated": "08/10/2026"};
+const DATA = {"title": "Desafio dos Imensos", "subtitle": "Desafio de emagrecimento", "endDate": "2026-12-20", "groups": [{"name": "IMENSOS"}, {"name": "QUILOS MORTAIS"}, {"name": "CAIXÃO E VELA PRETA"}], "weighIns": [{"n": 1, "date": "2026-10-20", "label": "1ª pesagem", "released": false}, {"n": 2, "date": "2026-11-20", "label": "2ª pesagem", "released": false}, {"n": 3, "date": "2026-12-21", "label": "Resultado final", "released": true}], "people": [{"id": "p1", "name": "Carla Steffany", "group": 0, "kg": {"3": 3.6}}, {"id": "p2", "name": "Yasmin", "group": 0, "kg": {"3": 3.75}}, {"id": "p3", "name": "Eliomara", "group": 0, "kg": {"3": 2.85}}, {"id": "p4", "name": "Wildislane", "group": 0, "kg": {}, "wo": {"3": true}}, {"id": "p5", "name": "Diogo", "group": 0, "kg": {"3": 0.85}}, {"id": "p6", "name": "Luana", "group": 1, "kg": {"3": 2.0}}, {"id": "p7", "name": "Ueslaine", "group": 1, "kg": {"3": 6.55}}, {"id": "p8", "name": "Kelsen", "group": 1, "kg": {}, "wo": {"3": true}}, {"id": "p9", "name": "Rafael", "group": 2, "kg": {"3": -1.65}}, {"id": "p10", "name": "Marcos", "group": 1, "kg": {"3": 4.1}}, {"id": "p11", "name": "João", "group": 2, "kg": {"3": 1.75}}, {"id": "p12", "name": "Isaque", "group": 2, "kg": {"3": 0.35}}, {"id": "p13", "name": "Carol", "group": 2, "kg": {"3": 15.05}}, {"id": "p14", "name": "Tiago", "group": 2, "kg": {}, "wo": {"3": true}}], "vault": null, "updated": "18/12/2026"};
 /* ================================================== */
 
 const $ = id => document.getElementById(id);
@@ -148,7 +148,7 @@ function renderSteps(){
     const b = document.createElement('button');
     b.className = 'step' + (w.released ? ' on' : '') + (w.n === selected ? ' sel' : '');
     b.disabled = !w.released;
-    b.innerHTML = '<div class="d">' + fmtDate(w.date) + '</div><div class="l">' + w.label + '</div><span class="s">' + (w.released ? 'Resultado liberado' : 'Aguardando') + '</span>';
+    b.innerHTML = '<div class="d">' + fmtDate(w.date) + '</div><div class="l">' + w.label + '</div><span class="s">' + (w.released ? 'Resultado liberado' : (daysTo(w.date) < 0 ? 'Sem registro' : 'Aguardando')) + '</span>';
     if (w.released) b.onclick = () => { selected = w.n; renderSteps(); renderGroups(); };
     $('steps').appendChild(b);
   });
@@ -170,8 +170,9 @@ function renderGroups(){
     const prev = released.filter(x => x.n < selected).pop();
     const prevPos = {};
     if (prev) people.filter(p => typeof p.kg[String(prev.n)] === 'number').sort((a,b) => b.kg[String(prev.n)] - a.kg[String(prev.n)]).forEach((p,i) => prevPos[p.id] = i+1);
-    const withRes = people.filter(p => w && typeof p.kg[key] === 'number').sort((a,b) => b.kg[key] - a.kg[key]);
-    const without = people.filter(p => !(w && typeof p.kg[key] === 'number')).sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
+    const withRes = people.filter(p => w && typeof p.kg[key] === 'number' && !(p.wo && p.wo[key])).sort((a,b) => b.kg[key] - a.kg[key]);
+    const woList = people.filter(p => w && p.wo && p.wo[key]).sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
+    const without = people.filter(p => !(w && typeof p.kg[key] === 'number') && !(w && p.wo && p.wo[key])).sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
     const sec = document.createElement('section');
     sec.className = 'group g' + gi;
     sec.innerHTML = '<div class="ghead"><h3>' + esc(g.name) + '</h3><span class="cnt">' + people.length + ' participantes</span></div>';
@@ -184,6 +185,11 @@ function renderGroups(){
       if (prevPos[p.id]){ const d = prevPos[p.id] - (i+1); if (d > 0) mv = '<span class="mv up">▲' + d + '</span>'; else if (d < 0) mv = '<span class="mv dn">▼' + Math.abs(d) + '</span>'; }
       const medal = (i < 3 && v > 0) ? MEDAL[i] : (i+1);
       li.innerHTML = '<span class="pos">' + medal + '</span><span class="name">' + esc(p.name) + mv + '</span><span class="pct' + pctCls(v) + '">' + fmtPct(v) + '</span>';
+      ol.appendChild(li);
+    });
+    woList.forEach((p,i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="pos">' + (withRes.length + i + 1) + '</span><span class="name">' + esc(p.name) + '</span><span class="pct none">WO</span>';
       ol.appendChild(li);
     });
     without.forEach(p => {
@@ -211,7 +217,7 @@ function renderOverall(){
 }
 
 function renderFoot(){
-  $('foot').textContent = 'A classificação é pelos quilos perdidos desde a pesagem inicial. Cada resultado aparece só depois que a pesagem é liberada.' + (DATA.updated ? ' Atualizado em ' + DATA.updated + '.' : '');
+  $('foot').textContent = 'A classificação é pelos quilos perdidos desde a pesagem inicial. WO = não compareceu à pesagem e fica na última posição do grupo.' + (DATA.updated ? ' Atualizado em ' + DATA.updated + '.' : '');
 }
 
 renderHero(); renderSteps(); renderGroups(); renderFoot();
